@@ -1,0 +1,13 @@
+Imágenes de los ejercicios
+
+m-*.webp  Maniquí. «Open Exercise Illustrations», de hitmanrepo.
+          https://github.com/hitmanrepo/open-exercise-illustrations
+          Dominio público (CC0 1.0). Hechas con inteligencia artificial, sin revisión de un entrenador.
+
+r-*.webp  Persona de playera azul. Exercise data by RepDB (repdb.co)
+          https://github.com/RepDB/exercise-dataset
+          Licencia gratuita de RepDB: se pueden usar dentro de una app con su crédito visible. No se
+          pueden volver a publicar como colección ni usar con programas que generan imágenes.
+          © 2026 Sergei Argutin (RepDB). También son de RepDB los textos TEXTO_R de animaciones.js.
+
+mini.webp Miniaturas de las dos colecciones.

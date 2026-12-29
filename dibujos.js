@@ -77,14 +77,114 @@ const FIG = {
 };
 const REGLAS = [[/remo \(máq/, 'remomaq'], [/inclinad.*curl|curl.*inclinad/, 'curl'], [/inclinado/, 'inclinado'], [/press de hombro|press militar/, 'hombro'], [/franc[eé]s|encima|sobre la cabeza/, 'cabeza'], [/apertura|cruce/, 'aperturas'], [/press de (banca|pecho)/, 'banca'], [/lagartija/, 'lagartija'],
   [/remo sentado/, 'remosent'], [/remo/, 'remo'], [/dominada/, 'dominada'], [/jal[oó]n de tr/, 'triceps'], [/jal[oó]n|pullover/, 'jalon'], [/extensi[oó]n de espalda/, 'espalda'], [/peso muerto/, 'muerto'], [/lateral|p[aá]jaro/, 'lateral'], [/cara/, 'cara'], [/fondos/, 'fondos'],
-  [/pierna acostado/, 'acostado'], [/curl de pierna/, 'sentado'], [/extensi[oó]n de pierna/, 'extension'], [/curl/, 'curl'], [/aducci|abducci/, 'aduccion'], [/b[uú]lgara|desplante/, 'bulgara'], [/sentadilla/, 'sentadilla'], [/pantorrilla.*sentado/, 'talonsent'], [/pantorrilla/, 'talon'], [/prensa/, 'prensa'],
+  [/piernas? acostado/, 'acostado'], [/curl de pierna/, 'sentado'], [/extensi[oó]n de pierna/, 'extension'], [/curl/, 'curl'], [/aducci|abducci/, 'aduccion'], [/b[uú]lgara|desplante/, 'bulgara'], [/sentadilla/, 'sentadilla'], [/pantorrilla.*sentado/, 'talonsent'], [/pantorrilla/, 'talon'], [/prensa/, 'prensa'],
   [/empuje de cadera/, 'cadera'], [/patada/, 'patada'], [/elevaci[oó]n de pierna/, 'piernas'], [/abdom|crunch/, 'abdomen'], [/bici|el[ií]ptica/, 'bici'], [/cinta/, 'cinta']];
-const PORGRUPO = { Pecho: 'banca', Espalda: 'remo', Hombro: 'hombro', Brazo: 'curl', Pierna: 'sentadilla', 'Glúteo': 'cadera', Abdomen: 'abdomen', Cardio: 'cinta' };
-const clave = x => REGLAS.find(([r]) => r.test(x.n.toLowerCase()))?.[1];
-function dibujo(x, t = 50) {
+// Más figuras: planchas, saltos, cargadas, caminar con peso y demás.
+const SUELO = L('M5 44H45'), K = (x, y) => `<path d="M${x - 2.5} ${y}C${x - 5} ${y - 7} ${x + 5} ${y - 7} ${x + 2.5} ${y}" stroke-width="2"/><circle cx="${x}" cy="${y + 3.5}" r="4.300" fill="#26282c"/>`;
+const peso = (u, x, y, r = 5) => u === 'n' ? '' : u === 'm' ? M(x, y) : u === 'k' ? K(x, y) : P(x, y, r);
+Object.assign(FIG, {
+  sentadilla: u => [[23, 11], 'M22 17L17 29', 'M17 29L29 31 25 43', u === 'q' ? L('M12 14L24 36M30 45H18M9 8V45') + P(12, 14, 4) : u === 'n' || u === 'c' ? L('M23 20L35 21') + SUELO : u === 'b' ? P(20, 17, 6) : L('M22 19L30 23') + peso(u, 32, 22)],
+  bulgara: u => [[23, 9], 'M23 15V27L30 37 39 34M23 17L22 29', 'M23 27L14 31 15 43', L('M34 37H45M43 37V44') + (u === 'b' ? P(23, 16, 5) : peso(u, 22, 31))],
+  desplante: u => [[23, 8], 'M23 14V27L31 34 34 43 41 43M23 17L22 27', 'M23 27L13 31 13 43', SUELO + (u === 'b' ? P(23, 15, 5) : peso(u, 22, 30))],
+  cadera: u => [[10, 22], 'M29 27L36 27 37 42', 'M14 25L29 27', L('M7 31H17V43') + (u === 'n' ? '' : u === 'm' ? M(28, 21) : P(28, 20.5, 6))],
+  puente: u => [[9, 38], 'M29 29L36 29 37 42M14 39L22 42', 'M14 38L29 29', SUELO + (u === 'n' ? '' : u === 'm' ? M(28, 23) : P(28, 22, 5))],
+  plancha: () => [[9, 25], 'M14 27L43 40M15 28V40H23', 'M18 28.500L32 35', L('M5 44H46')],
+  planchal: () => [[10, 20], 'M14 23L43 40M15 25L14 40H22M15 23L20 11', 'M20 26.500L32 33.500', L('M5 44H46')],
+  escalador: () => [[9, 21], 'M14 23L31 30 45 41M15 24V41', 'M31 30L22 35 28 41', L('M5 44H46')],
+  encoge: u => [[25, 10], 'M25 17V31M25 31L21 37V44M25 31L29 37V44M17 20V31M33 20V31', 'M25 18L17 20M25 18L33 20', u === 'm' ? M(17, 34) + M(33, 34) : L('M8 32H42') + P(8, 32, 4) + P(42, 32, 4)],
+  frontal: u => [[20, 10], 'M20 16V29M20 29L17 36V44M20 29L23 36V44', 'M20 18L35 19', u === 'c' ? L('M35 19L43 43') : u === 'm' ? M(38, 19) : P(38, 19, 5)],
+  removert: u => [[25, 9], 'M25 15V30M25 30L21 37V44M25 30L29 37V44', 'M25 17L14 17 21 26M25 17L36 17 29 26', u === 'm' ? M(20, 28) + M(30, 28) : L('M11 28H39') + P(11, 28, 4) + P(39, 28, 4)],
+  patadat: () => [[11, 18], 'M15 21L29 25 26 34 30 43', 'M18 22L27 19 37 24', M(39, 25)],
+  muneca: () => [[14, 11], 'M14 17V31H27V43M14 20L19 28', 'M19 28L31 27 36 22', L('M8 35H21M10 35V44M19 35V44') + P(37, 21, 4)],
+  buenos: () => [[10, 19], 'M29 26L31 35 27 43', 'M14 21L29 26', P(17, 17, 5) + SUELO],
+  superman: () => [[11, 29], 'M15 33L5 26', 'M16 33L29 37 45 30', SUELO],
+  birddog: () => [[12, 20], 'M16 24L31 26M31 26V42M16 24V42', 'M16 24L4 18M31 26L46 22', SUELO],
+  colgado: () => [[25, 14], 'M25 20V31M25 21L19 15 18 7M25 21L31 15 32 7', 'M25 31L42 30', L('M10 6H40')],
+  colgarse: () => [[25, 15], 'M25 21V33M25 33L23 44M25 33L27 44', 'M25 22L20 15 19 7M25 22L30 15 31 7', L('M10 6H40')],
+  ruso: u => [[17, 14], 'M22 35L33 27 43 33', 'M18 20L22 35M18 22L28 29', SUELO + (u === 'n' ? '' : P(31, 30, 4))],
+  rueda: () => [[17, 24], 'M21 27L34 31 36 42 45 42M19 28L10 36', 'M21 27L34 31', P(9, 38, 4) + SUELO],
+  uve: () => [[13, 21], 'M16 26L30 24', 'M16 26L24 39 38 21', SUELO],
+  pies: () => [[8, 38], 'M13 39H25M13 38L24 27', 'M25 39L29 20', SUELO],
+  inclina: u => [[33, 14], 'M24 31L20 38V44M24 31L28 38V44M30 20L35 32', 'M24 31Q24 24 30 20', u === 'n' ? SUELO : M(36, 34)],
+  salto: () => [[25, 8], 'M25 14V26M25 16L17 9M25 16L33 9', 'M25 26L17 30 19 39M25 26L33 30 31 39', SUELO],
+  cajon: u => [[20, 8], 'M20 14V26L15 34 14 44M20 17L18 26', 'M20 26L30 27 31 35', L('M26 36H43V45H26z') + (u === 'n' ? '' : M(18, 29))],
+  carga: u => [[25, 8], 'M25 14V27M25 16L19 21V29M25 16L31 21V29', 'M25 27L17 35 14 43M25 27L31 35 37 42', M(19, 32) + M(32, 32)],
+  trineo: () => [[25, 15], 'M22 20L13 30M23 21L34 25', 'M13 30L19 36 11 43M13 30L6 36 3 43', L('M35 16V43H46M35 43') + P(41, 37, 4)],
+  correr: () => [[27, 8], 'M26 14L22 26M25 16L32 21 37 17M25 16L16 19 14 25', 'M22 26L31 30 28 41M22 26L16 34 6 33', SUELO],
+  nadar: () => [[13, 21], 'M18 24L32 27M32 27L45 24M32 27L44 32', 'M18 23L11 13 3 18', L('M4 36q5-5 10 0t10 0 10 0 10 0M4 42q5-5 10 0t10 0 10 0 10 0')],
+  escaladora: () => [[21, 8], 'M21 14V27M21 17L31 21', 'M21 27L30 28 30 35M21 27L18 35 18 41', L('M11 43H22V37H34V30H44M32 30V17')],
+  cuerda: () => [[25, 12], 'M25 18V29M25 19L16 26M25 19L34 26', 'M25 29L21 35 23 41M25 29L29 35 27 41', L('M15 26C1 8 12 2 25 2S49 8 35 26M16 27C14 50 36 50 34 27')],
+  batalla: () => [[14, 11], 'M14 17V29M14 29L20 36 18 44M14 29L9 36 8 44', 'M14 19L26 17M14 21L26 26', L('M27 17C32 9 34 25 40 17S45 29 48 38M27 26C32 19 34 35 40 30S45 42 48 43')],
+  boxeo: () => [[18, 10], 'M18 16V29M18 29L12 37 10 44M18 29L25 36 27 44', 'M18 19L34 17M18 20L25 25 28 19', P(37, 17, 3.500) + P(29, 17, 3)],
+  pared: () => [[15, 13], 'M15 19V31', 'M15 31H29V43', L('M9 5V44H42')],
+  yoga: () => [[18, 32], 'M25 16L38 42', 'M25 16L13 40', SUELO],
+  estira: () => [[22, 18], 'M13 37L41 37', 'M18 23L13 36M19 25L36 33', SUELO],
+  manos: u => [[25, 34], 'M25 28V16M25 16L22 9 23 2M25 16L28 9 27 2', 'M25 28L18 34 19 43M25 28L32 34 31 43', SUELO],
+  cargada: u => u === 'k' || u === 'm' ? [[22, 9], 'M22 15V28M22 28L16 34V44M22 28L28 34V44', 'M22 17L30 23 29 15', u === 'k' ? K(33, 14) : M(31, 13)] : [[25, 9], 'M25 15V28M25 28L16 33 18 43M25 28L34 33 32 43', 'M25 17L15 22 18 16M25 17L35 22 32 16', L('M5 16H45') + P(6, 16, 5) + P(44, 16, 5)],
+  arranque: u => u === 'k' || u === 'm' ? [[23, 14], 'M23 20V31M23 31L15 35 17 44M23 31L31 35 29 44M23 22L16 29', 'M23 21L31 14 31 7', u === 'k' ? K(31, 4) : M(31, 5)] : [[25, 17], 'M25 23V32M25 32L16 35 18 44M25 32L34 35 32 44', 'M25 24L14 17 12 8M25 24L36 17 38 8', L('M3 7H47') + P(5, 7, 5) + P(45, 7, 5)],
+  swing: () => [[18, 11], 'M18 18L33 19M16 30L22 36 20 44M16 30L11 37 10 44', 'M18 17L16 30', K(36, 19)],
+  turca: () => [[10, 34], 'M15 37L30 39 37 29 41 42', 'M16 35L18 19', K(18, 13) + SUELO],
+  cuello: () => [[8, 25], 'M18 30H42', 'M18 30L12 27', L('M16 35H45M20 35V44M41 35V44')],
+  sumo: u => [[25, 10], 'M25 16V29', 'M25 29L13 33 12 43M25 29L37 33 38 43', SUELO + (u === 'n' ? '' : L('M25 18V32') + (u === 'b' ? L('M8 34H42') + P(9, 34, 4) + P(41, 34, 4) : peso(u, 25, 35)))],
+  abrepierna: u => [[22, 9], 'M22 15V28M22 28V44M22 17L15 22', 'M22 28L36 38', u === 'c' ? L('M10 7V44M10 41L36 38') : SUELO],
+  hidrante: () => [[11, 22], 'M15 26L31 27M15 26V42M31 27V42', 'M31 27L41 24 42 33', SUELO],
+  almeja: () => [[8, 33], 'M13 36L27 38L37 41 28 43', 'M27 38L36 28 38 39', SUELO],
+  pisopatada: () => [[11, 22], 'M15 26L31 27M15 26V42M31 27V42', 'M31 27L41 22 40 11', SUELO],
+  nordico: () => [[15, 14], 'M31 36L30 42 45 42M19 21L17 30', 'M17 19L31 36', SUELO + L('M43 38V45')],
+  curlpie: () => [[21, 9], 'M21 15V28M21 28V44M21 17L31 20', 'M22 28L25 37 36 34', L('M33 15V44') + P(38, 34, 3)],
+  lado: () => [[15, 12], 'M17 18L19 29M19 29L41 43M17 20L25 25', 'M19 29L10 33 11 43', SUELO],
+  invertido: () => [[13, 23], 'M17 26L43 42', 'M19 27L21 11', L('M10 10H32M12 10V44')],
+  balon: () => [[25, 16], 'M25 22V32M25 32L20 38V44M25 32L30 38V44', 'M25 23L17 15 22 8M25 23L33 15 28 8', P(25, 5, 4.500)],
+  pallof: () => [[17, 10], 'M17 28L12 36V44M17 28L23 36V44M17 19L31 20', 'M17 16V28', L('M31 20H43M43 5V44')],
+  landmine: () => [[17, 10], 'M17 16V29M17 29L12 36V44M17 29L23 36V44', 'M17 19L26 24 31 16', L('M31 15L46 43') + P(32, 15, 4)],
+  frontallever: () => [[12, 25], 'M17 26L45 27M18 26L22 7M22 7', 'M17 26L33 26.500', L('M10 6H36')],
+  escuadra: () => [[20, 13], 'M20 19V31M20 21L17 32', 'M20 31H41', L('M10 34H24M12 34V44M22 34V44')],
+  hiperinv: () => [[9, 25], 'M14 27H27', 'M27 27L44 25', L('M12 31H29M16 31V44M26 31V44')],
+  oso: () => [[9, 24], 'M14 27L31 23M15 27V42', 'M31 23L27 33 34 41', SUELO],
+  jalpies: () => [[13, 18], 'M17 21L30 25 32 34 28 43M19 23L26 33', 'M30 25L32 34 28 43', L('M26 33L45 38M45 28V44')],
+  yalta: u => [[23, 11], 'M23 17V30M23 30L19 37V44M23 30L27 37V44', 'M23 19L13 9M23 19L33 9', u === 'c' ? L('M13 9L4 40M33 9L42 40') : M(12, 6) + M(34, 6)],
+  patin: () => [[29, 11], 'M26 17L18 26M26 18L34 25M25 19L16 15', 'M18 26L27 32 25 41M18 26L10 35 3 37', L('M19 44H33M1 40L6 41')],
+  esqui: () => [[24, 11], 'M23 17L17 27M22 19L31 24', 'M17 27L26 32 22 41', L('M8 38L40 46M31 24L26 42')],
+});
+// Van antes que las reglas generales porque sus nombres comparten palabras.
+REGLAS.unshift([/remo \(máq/, 'remomaq'], [/remo de esquí/, 'triceps'], [/plancha lateral/, 'planchal'], [/plancha frontal|elevación frontal colgado/, 'frontallever'], [/remo en plancha|^plancha|hueco/, 'plancha'], [/escaladores/, 'escalador'], [/escaladora/, 'escaladora'], [/encogimiento/, 'encoge'], [/elevación frontal/, 'frontal'], [/remo vertical|jalón alto/, 'removert'],
+  [/patada de tríceps/, 'patadat'], [/muñeca/, 'muneca'], [/buenos días/, 'buenos'], [/superman/, 'superman'], [/perro de caza|bicho/, 'birddog'], [/(rodillas|piernas) (colgado|en paralelas)|pies a la barra/, 'colgado'], [/colgarse|escapular/, 'colgarse'], [/giro ruso/, 'ruso'], [/rueda/, 'rueda'], [/en v$|navaja|libélula/, 'uve'], [/toque de puntas|bandera|aleteo|tijeras de abdomen|elevación de (piernas|rodillas)/, 'pies'], [/inclinación lateral/, 'inclina'],
+  [/en la pared$/, 'pared'], [/pullover \(manc/, 'banca'], [/lanzamiento|azotes|elevación sobre la cabeza/, 'balon'], [/subida al cajón/, 'cajon'], [/caminata del oso/, 'oso'], [/caminata/, 'carga'], [/desplantes? con salto|salto (lateral )?al cajón|saltos|con salto|burpee|aeróbico/, 'salto'], [/trineo/, 'trineo'], [/correr|carreras|caminar|senderismo|rodillas altas|intervalos|calentamiento/, 'correr'], [/natación/, 'nadar'], [/saltar la cuerda/, 'cuerda'], [/batalla/, 'batalla'], [/boxeo/, 'boxeo'], [/patinaje/, 'patin'], [/^esquí|nieve/, 'esqui'], [/escalada/, 'dominada'], [/abajo$|yoga/, 'yoga'], [/estiramiento|pilates/, 'estira'],
+  [/lagartijas en parada|parada de manos/, 'manos'], [/pica/, 'yoga'], [/arranque|sobre la cabeza|entrada bajo/, 'arranque'], [/cargada|envión|sentadilla con empuje/, 'cargada'], [/balanceo \(pesa/, 'swing'], [/turca/, 'turca'], [/cuello/, 'cuello'], [/sumo/, 'sumo'], [/aducción de cadera \(cable|abducción de cadera \(cable|lateral de pierna|pasos laterales/, 'abrepierna'], [/hidrantes/, 'hidrante'], [/almeja/, 'almeja'], [/glúteo en el piso/, 'pisopatada'],
+  [/nórdico|glúteo e isquios/, 'nordico'], [/pierna de pie/, 'curlpie'], [/desplante lateral|sentadilla lateral/, 'lado'], [/remo invertido|remo bajo \(sus/, 'invertido'], [/pallof|giro de torso|rotación de torso/, 'pallof'], [/barra anclada/, 'landmine'], [/escuadra/, 'escuadra'], [/inversa \(máq/, 'hiperinv'], [/entre las piernas/, 'jalpies'], [/elevación en y/, 'yalta'], [/puente|bombeo/, 'puente'], [/apretado|hexagonal \(manc|svend|press de pecho \(disco/, 'banca'], [/press en el piso|press jm|declinado \((barra|manc|máq)|agarre (abierto|cerrado) \(barra/, 'banca'],
+  [/tríceps (sentado|\(máq)/, 'fondos'], [/extensión de tríceps \(cable/, 'triceps'], [/press de tríceps|extensión de tríceps/, 'cabeza'], [/press arnold|press con impulso|halo|vuelta al cuerpo/, 'hombro'], [/vuelta al mundo|aperturas hacia/, 'lateral'], [/remo inclinado/, 'remo'], [/pecho apoyado/, 'remo'], [/curl .*inclinado|curl martillo inclinado/, 'curl'], [/lagartijas/, 'lagartija'], [/press de pecho inclinado/, 'inclinado'], [/peso muerto|jalón de cargada/, 'muerto'], [/desplante|dividida/, 'desplante'], [/muscle up|colgado/, 'dominada'], [/tracción/, 'jalon'], [/patada/, 'patada'], [/gemelos sentado/, 'talonsent'], [/gemelos/, 'talon'], [/codo a rodilla|crunch|toques de talón/, 'abdomen'], [/toques de hombro/, 'plancha']);
+const PORGRUPO = { Pecho: 'banca', Espalda: 'remo', Hombro: 'hombro', Brazo: 'curl', Pierna: 'sentadilla', 'Glúteo': 'cadera', Abdomen: 'abdomen', Cardio: 'cinta', Cuerpo: 'salto' };
+const CLAVES = new Map();
+const clave = x => { if (!CLAVES.has(x.n)) CLAVES.set(x.n, REGLAS.find(([r]) => r.test(x.n.toLowerCase()))?.[1]); return CLAVES.get(x.n); };
+// Dibujos propios de dos posiciones, para los ejercicios que no están en las colecciones.
+const TR = 'M25 18V30M25 30L20 37V44M25 30L30 37V44', DOS = {
+  '582ADA23': [[[25, 11], TR, 'M25 19L11 18M25 19L39 18', L('M3 4V44M47 4V44M11 18L3 7M39 18L47 7')], [[25, 11], TR, 'M25 19L13 18 19 10M25 19L37 18 31 10', L('M3 4V44M47 4V44M19 10L3 7M31 10L47 7')]],
+  '72297E8C': [[[22, 10], 'M22 16V29M22 29L20 36V44M22 29L25 36V44', 'M22 18L22 27 30 31', L('M32 25V33') + P(32, 24, 3) + P(32, 34, 3)], [[22, 10], 'M22 16V29M22 29L20 36V44M22 29L25 36V44', 'M22 18L23 27 30 20', L('M32 13V21') + P(32, 12, 3) + P(32, 22, 3)]],
+  'E23F1F2B': [[[25, 15], 'M25 21V31M25 31L17 34 18 42M25 31L32 37 31 45', 'M25 21L18 15 17 6M25 21L33 21 35 14', P(17, 5, 2) + P(35, 13, 2) + P(18, 44, 2) + P(31, 46, 2) + P(41, 28, 2) + P(9, 24, 2)], [[25, 11], 'M25 17V27M25 27L18 33 19 42M25 27L33 30 32 38', 'M25 17L17 18 15 11M25 17L32 12 33 3', P(17, 5, 2) + P(35, 13, 2) + P(18, 44, 2) + P(31, 40, 2) + P(33, 3, 2) + P(9, 24, 2)]],
+  '84325755': [[[24, 9], 'M23 15L18 26M22 17L31 23', 'M18 26L26 32 22 41', L('M6 40L40 45M31 23L27 42')], [[25, 15], 'M23 21L16 30M22 23L32 27', 'M16 30L27 34 22 41', L('M6 40L40 45M32 27L16 38')]],
+  '911A58D3': [[[23, 11], 'M23 17L22 28M23 18L12 21M23 18L34 21', 'M22 28L15 33 16 41M22 28L30 33 31 41', L('M6 38Q8 43 13 43H36Q41 43 43 38')], [[27, 13], 'M26 19L20 29M26 20L15 18M25 21L35 27', 'M20 29L14 32 15 39M20 29L29 34 30 43', L('M5 33Q6 38 11 39L36 46Q41 46 43 43')]],
+  'B60A678F': [[[13, 23], 'M18 25L32 28M32 28L45 24M32 28L44 33', 'M18 24L8 23 1 22M19 26L24 34', L('M4 38q5-5 10 0t10 0 10 0 10 0')], [[13, 23], 'M18 25L32 28M32 28L45 32M32 28L44 25', 'M18 24L20 12 10 11M19 26L9 31', L('M4 38q5-5 10 0t10 0 10 0 10 0')]],
+  'A8814C06': [[[13, 18], 'M13 24L10 34M10 34L21 34 18 44', 'M13 25L28 26', L('M28 26L45 40M45 8V44')], [[16, 9], 'M16 15V29M16 29L14 36V44M16 29L19 36V44', 'M16 17L9 24 19 25', L('M19 25L45 40M45 8V44')]],
+  '55BA475A': [[[25, 10], TR, 'M25 18L17 23 19 31M25 18L30 24 21 31', K(20, 33)], [[25, 10], TR, 'M25 18L33 23 35 30M25 18L18 24 17 31', K(36, 32)]],
+  'D4A2FE7E': [[[25, 13], 'M25 19V31M25 31L18 34V44M25 31L32 34V44', 'M25 20L15 24 12 33M25 20L35 24 38 33', L('M20 6H30V34H20z') + P(12, 35, 3) + P(38, 35, 3)], [[25, 13], 'M25 19V31M25 31L18 34V44M25 31L32 34V44', 'M25 20L15 14 18 5M25 20L35 14 32 5', L('M20 8H30V34H20z') + P(18, 4, 3) + P(32, 4, 3)]],
+};
+function figura(x, t = 50, f = null) {
   const n = x.n.toLowerCase(), k = clave(x) || PORGRUPO[x.g] || 'curl';
-  const u = /mancuerna/.test(n) ? 'm' : /cable|cuerda/.test(n) ? 'c' : /máquina|hack/.test(n) ? 'q' : 'b', [[cx, cy], c, m, a] = FIG[k](u);
+  const q = equipo(x), u = q === 'Mancuerna' ? 'm' : q === 'Pesa Rusa' ? 'k' : /cable|cuerda|banda|suspensión/.test(n) ? 'c' : /smith/.test(n) ? 'b' : /máquina|hack|péndulo/.test(n) ? 'q' : q === 'Ninguno' || (q === 'Otro' && x.t !== 'peso') ? 'n' : 'b', [[cx, cy], c, m, a] = f || DOS[x.id]?.[0] || FIG[k](u);
   return `<svg class="dib" width="${t}" height="${t}" viewBox="-4 -2 58 54" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#26282c" stroke-width="1.600">${a}</g><path d="${c}" stroke="#8b9098" stroke-width="4.600"/><path d="${m}" stroke="#3d8bf8" stroke-width="4.600"/></g><circle cx="${cx}" cy="${cy}" r="4.200" fill="#8b9098"/></svg>`;
+}
+// Miniatura de la animación, o el dibujo de línea si no hay.
+function dibujo(x, t = 50) {
+  const f = ANIMA[x.id]; if (!f) return figura(x, t);
+  const n = CUADROS[f.replace('~', '')][3], c = n % MINI_C, r = (n - c) / MINI_C;
+  return `<span class="mn" style="width:${t}px;height:${t}px;background-size:${MINI_C * 100}% ${MINI_F * 100}%;background-position:${c / (MINI_C - 1) * 100}% ${r / (MINI_F - 1) * 100}%"></span>`;
+}
+// Animación grande: pasa de una posición a la siguiente. Con «juntas» las muestra una al lado de la otra.
+function mueve(x, juntas) {
+  const f = ANIMA[x.id], a = f && f.replace('~', ''), q = a ? CUADROS[a] : DOS[x.id] ? [2, 1, 1] : null;
+  if (!q) return `<div class="gde">${figura(x, 219)}</div>`;
+  const [n, w, h] = q, i = [...Array(n).keys()].map(k => a ? `<i style="background-image:url(anim/${a}.webp);background-size:${n * 100}% 100%;background-position:${n > 1 ? k / (n - 1) * 100 : 0}% 0"></i>` : `<i class="lin">${figura(x, '100%', DOS[x.id][k])}</i>`).join('');
+  return `<div class="an n${n} ${juntas && n > 1 ? 'jun' : ''}" style="--w:${w};--h:${h};--n:${n}" role="img" aria-label="Cómo se hace: ${x.n.replace(/"/g, '')}"><div>${i}</div></div>`;
 }
 
 Object.assign(IC, {
@@ -180,5 +280,24 @@ const PASOS = {
   predicador: ['Ajusta el asiento para que las axilas queden en el borde del apoyo.', 'Apoya bien la parte de atrás de los brazos.', 'Sube el peso doblando solo los codos.', 'Baja despacio hasta casi estirar los brazos.'],
   remomaq: ['Ajusta las correas sobre los pies y siéntate derecho.', 'Empuja primero con las piernas.', 'Después echa un poco el torso atrás y jala al abdomen.', 'Regresa en orden: brazos, torso y piernas.'],
 };
-const ESP = [[/elíptica/, 'eliptica'], [/press de pecho \(máq/, 'pechomaq'], [/^press de banca \(manc/, 'bancaman'], [/press militar/, 'militar'], [/predicador/, 'predicador'], [/cruce/, 'cruce'], [/pullover/, 'pullover'], [/pájaro/, 'pajaro'], [/francés/, 'frances'], [/abducci/, 'abduccion'], [/desplante/, 'desplante'], [/crunch/, 'crunchp']];
-const pasos = x => x.id.startsWith('x-') ? null : PASOS[ESP.find(([r]) => r.test(x.n.toLowerCase()))?.[1] || (/^peso muerto \(/i.test(x.n) ? 'pisomuerto' : clave(x))] || null;
+// Qué indicaciones le tocan a cada ejercicio. Solo los que de verdad se hacen así; los demás no muestran ninguna.
+const INDICA = Object.fromEntries(Object.entries({
+  banca: '79D0BB3A 0FBF7195', inclinado: '50DFDFAB 07B38369 3A6FA3D1', aperturas: '78683336 9DCE2D64', cruce: '651F844C', remo: '08A2974E F1E57334 55E6546F 23E92538 EB813C91', remosent: '0393F233 F1D60854 C3BCABB3 1DF4A847', jalon: '6A6C31A5 473CF5B8', pullover: 'D2387AB1 9273BA17', dominada: '1B2B1E7C 729237D1 7C50F118', espalda: '4F5866F8',
+  curl: 'A5AC6449 8BAB2735 234897AB 7E3BC8B6 ADA8623C 37FCC2BB 01A35BF9 36E8F14E 112FC6B7 B567DD46 9F48F858 4E239ED8', predicador: '4F942934 FAB6EB2F 1E9A6B8E', triceps: '93A552C6 CDC472B1 94B7239B 552AB030 8B5BED30', cabeza: 'B5EFBF9C', frances: '875F585F 68F8A292', fondos: '28BB4A95 10347BAC', hombro: '9930DF71 9237BAD1 91AF29E0 059E835D', militar: '073032BB 7B8D84E8', lateral: '422B08F1', pajaro: 'E5988A0A', cara: 'BE640BA0',
+  sentadilla: 'D04AC939 30E293E3 1E42FD5F 9694DA61 DCFF3E9F DDCC3821', muerto: '2B4B7310 0B9B92BA', pisomuerto: 'C6272009', cadera: 'D57C2EC7 291ABA92', bulgara: 'B5D3A742 0F24286A', desplante: 'B537D09F', extension: '75A4F6C4', sentado: '11A123F3', acostado: 'B8127AD1', aduccion: '8BEBFED6', abduccion: 'F4B4C6EE', talon: 'E05C2C38 06745E58 E53CCBE5 6DA40660 AA52E8D2', talonsent: '062AB91A', prensa: 'C7973E0E', lagartija: '392887AA 19372ABC',
+  abdomen: 'DCF3B31B', crunchp: '23A48484', piernas: '09C9F635', patada: 'ACB2751D', cinta: '243710DE', bici: 'D8F7F851 213AB238', eliptica: '3303376C', pechomaq: '7EB3F7C3', bancaman: '3601968B', remomaq: '0222DB42',
+}).flatMap(([k, l]) => l.split(' ').map(id => [id, k])));
+const pasos = x => PASOS[INDICA[x.id]] || null;
+// Indicaciones completas: [cómo acomodarte, cómo hacerlo, cuida esto]
+function guia(x) {
+  if (GUIA[x.id]) return GUIA[x.id];
+  const r = TEXTO_R[GUIA_R[x.id]], p = pasos(x); return r || p ? [[], p || r[0], r ? r[1] : []] : null;
+}
+Object.assign(IC, {
+  bote: '<path d="M4 6.500h16M9 6.500V3.500h6v3M6 6.500l1 14.500h10l1-14.500M10 10.500v6.500M14 10.500v6.500"/>',
+  sube: '<path d="M7 14l5-5 5 5"/>',
+  perillas: '<path d="M2 7.500h12M20 7.500h2M2 16.500h2M10 16.500h12"/><circle cx="17" cy="7.500" r="2.800"/><circle cx="7" cy="16.500" r="2.800"/>',
+  medalla: '<circle cx="12" cy="8.500" r="6.500" fill="currentColor"/><path d="M8 14l-2 8 6-3 6 3-2-8"/>',
+  hojita: '<path d="M6 3h8l4.500 4.500V21H6zM14 3v4.500h4.500"/>', chinche: '<path d="M9 3h6M10 3v6l-3.500 4.500h11L14 9V3M12 13.500V21"/>',
+  baja: '<path d="M12 3v12.500M7 11l5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>', enlace: '<path d="M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/>', nivel: '<path d="M4 20v-5M12 20v-9M20 20V5" stroke-width="4"/>',
+});

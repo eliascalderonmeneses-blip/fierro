@@ -1,7 +1,10 @@
 'use strict';
 // Registra el modo sin internet y, si se abre en Safari del iPhone, explica cómo instalarla.
 (() => {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.ready.then(r => r.active?.postMessage('animaciones'));
+  }
   const puesta = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   if (puesta || !/iPhone|iPad|iPod/.test(navigator.userAgent)) return;
   const d = document.createElement('div');
