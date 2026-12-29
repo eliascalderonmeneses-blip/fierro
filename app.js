@@ -175,11 +175,13 @@ function cuadro(txt, si, f, tit = '') {
 function cerrarHoja() { $('#hoja').hidden = true; $('#hoja').innerHTML = ''; $('.hf')?.remove(); relojA = null; }
 
 /* ---------- Sonido, pantalla encendida, descanso ---------- */
-let ctx;
+let ctx, sonando = 0;
+// En el iPhone, «transient» respeta la música pero se calla en modo silencio; «playback» suena siempre.
+const sesion = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
 function despertarAudio() {
   if (!['T', 'S', 'R'].some(vol)) return;
   try {
-    if (navigator.audioSession) navigator.audioSession.type = 'transient'; // no corta la música
+    if (!sonando) sesion('transient');
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
   } catch {}
@@ -191,10 +193,13 @@ const vol = k => db.ajustes['vol' + k] ?? (k === 'S' ? 0 : db.ajustes.sonido ===
 function suena(notas, tipo, nivel) {
   if (!nivel || !ctx) return;
   try {
+    const siempre = db.ajustes.silencio !== false, antes = siempre ? .15 : 0;
+    if (siempre) { sesion('playback'); clearTimeout(sonando); sonando = setTimeout(() => { sonando = 0; sesion('transient'); }, (Math.max(...notas.map(n => n[1] + n[2])) + .6) * 1000); }
+    if (ctx.state !== 'running') ctx.resume().catch(() => {}); // el iPhone lo pausa al salir de la app
     for (const [f, d, l] of notas) {
-      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + d;
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + d + antes;
       o.type = tipo; o.frequency.value = f; o.connect(g).connect(ctx.destination);
-      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime([0, .1, .25, .5][nivel] * (tipo === 'square' ? .5 : 1), t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + l);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime([0, .15, .4, .8][nivel] * (notas[1]?.[1] < .1 ? .6 : 1) * (tipo === 'square' ? .5 : 1), t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + l);
       o.start(t); o.stop(t + l + .05);
     }
   } catch {}
@@ -531,7 +536,7 @@ const INFO = {
   rutina: ['Ayuda de Rutina', ['Si el nombre empieza con el día, como «Lunes: Pecho», la app te la propone ese día.', 'Mantén presionada una rutina para cambiarla de lugar.', 'Con el botón de carpeta puedes agruparlas.']],
   dudas: ['Preguntas frecuentes', ['¿Necesito internet? Solo para ver los videos.', '¿Qué pasa si borro la app? Se borran tus datos. Guarda una copia en Exportar e importar datos.']],
   cuerpo: ['Gráfico corporal', ['En azul, los músculos que trabajaste en los últimos siete días. Entre más fuerte el azul, más series.']],
-  acerca: ['Acerca de Fierro', ['Fierro 0.6, hecha para uso personal.', 'Letra Figtree, con licencia SIL Open Font.', 'Maniquí: Open Exercise Illustrations, de dominio público.', '<a class="az" href="https://repdb.co" target="_blank" rel="noopener">Exercise data by RepDB (repdb.co)</a>']],
+  acerca: ['Acerca de Fierro', ['Fierro 0.6.1, hecha para uso personal.', 'Letra Figtree, con licencia SIL Open Font.', 'Maniquí: Open Exercise Illustrations, de dominio público.', '<a class="az" href="https://repdb.co" target="_blank" rel="noopener">Exercise data by RepDB (repdb.co)</a>']],
 };
 const A = {
   pesoEj(d) { hojaPeso(d.id); },
@@ -557,7 +562,7 @@ const A = {
     hoja(`<h2>Consejo</h2><p>${esc(c.txt)}</p>`, [...(c.dolor ? [{ t: 'Cambiar ejercicio', c: 'p', f: () => A.cambiarEj(d) }] : c.reps && !ya ? [{ t: 'Usar', c: 'p', f: () => A.aceptar(d) }] : []), { t: 'Cerrar' }]); },
   nota(d) { ($('#nl' + d.e) || $('#n' + d.e)).hidden = false; $('#n' + d.e).focus(); },
   config() { abrir('config'); }, atras() { const o = pila.pop(); if (!o || (o.v === 'activo' && !db.activo)) return ir(tabAct); muestra(o.v, o.a, o.y, -1); },
-  cambiaAj(d) { const a = db.ajustes, on = { despierta: a.despierta !== false, teclado: a.teclado !== false, panel: !!a.panel, vivo: a.vivo !== false }[d.k]; a[d.k] = !on; guardar(); pintar(); },
+  cambiaAj(d) { const a = db.ajustes, on = { silencio: a.silencio !== false, despierta: a.despierta !== false, teclado: a.teclado !== false, panel: !!a.panel, vivo: a.vivo !== false }[d.k]; a[d.k] = !on; guardar(); pintar(); },
   descPre() { hoja('<h2>Descanso predeterminado</h2><p>Se usa en los ejercicios que agregues.</p>', [0, 60, 90, 120, 180].map(q => ({ t: q ? minseg(q) : 'Off', c: q === descPred() ? 'p' : '', f: () => { db.ajustes.desc = q; guardar(); pintar(); } }))); },
   volver() { delete db.activo.finP; guardar(); ir('activo'); }, guardarEntreno() { const w = db.activo; if (!w.nombre.trim()) w.nombre = 'Entrenamiento'; const r = db.rutinas.find(x => x.id === w.rutinaId), t = r && diferencias(w, r); if (t) preguntaRutina(r, t); else finalizar(); },
   borraNom() { db.activo.nombre = ''; guardar(); pintar(); $('#nomW').focus(); },

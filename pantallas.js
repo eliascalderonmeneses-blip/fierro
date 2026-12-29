@@ -228,7 +228,7 @@ Object.assign(VISTAS, {
 
   sonidos() {
     const f = (t, v, a, x = '') => `<button class="cf" data-a="${a}" ${x}><span>${t}</span><b>${v}</b>${ico('der', 20)}</button>`;
-    return `${arribaV('Sonidos')}<h2 style="margin-top:8px">Tipo de sonido</h2><div class="cfs">${f('Sonido Temporizador', (TONOS[db.ajustes.tono] || TONOS.clasico)[0], 'tono')}</div><h2>Volumen de sonido</h2><div class="cfs">${f('Volumen del Temporizador', NIVELES[vol('T')], 'volumen', 'data-k="T"')}${f('Completar serie', NIVELES[vol('S')], 'volumen', 'data-k="S"')}${f('Volumen de récord personal en directo', NIVELES[vol('R')], 'volumen', 'data-k="R"')}</div><button class="w" style="margin-top:24px" data-a="probar">Probar sonido</button><p class="fe" style="margin-top:12px">Suena con la app abierta.</p>`;
+    return `${arribaV('Sonidos')}<h2 style="margin-top:8px">Tipo de sonido</h2><div class="cfs">${f('Sonido Temporizador', (TONOS[db.ajustes.tono] || TONOS.clasico)[0], 'tono')}</div><h2>Volumen de sonido</h2><div class="cfs">${f('Volumen del Temporizador', NIVELES[vol('T')], 'volumen', 'data-k="T"')}${f('Completar serie', NIVELES[vol('S')], 'volumen', 'data-k="S"')}${f('Volumen de récord personal en directo', NIVELES[vol('R')], 'volumen', 'data-k="R"')}<button class="cf" role="switch" aria-checked="${db.ajustes.silencio !== false}" data-a="cambiaAj" data-k="silencio"><span>Sonar aunque el iPhone esté en silencio</span><i></i><em>Puede pausar tu música. Si te pasa, apágalo</em></button></div><button class="w" style="margin-top:24px" data-a="probar">Probar sonido</button><p class="fe" style="margin-top:12px">Suena con la app abierta.</p>`;
   },
 
   est() {

@@ -1,6 +1,6 @@
 // Guarda la app en el teléfono para que abra sin internet.
 // Lo que va entre guiones bajos lo pone armar.py.
-const CACHE = 'fierro-21a18a6f64';
+const CACHE = 'fierro-aab6946dd6';
 const ARCHIVOS = ["./", "animaciones.js", "app.js", "dibujos.js", "ejercicios.js", "estilo.css", "figtree.woff2", "pantallas.js", "programas.js", "anim/mini.webp", "instalar.js", "manifest.webmanifest", "icono-180.png", "icono-192.png", "icono-512.png"];
 // Las animaciones van aparte: así no se vuelven a bajar con cada versión.
 const ANIM = 'fierroanim-223ff423c3';
