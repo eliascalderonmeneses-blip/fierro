@@ -1,0 +1,83 @@
+# Fabrica Fierro.ipa sin firmar y prueba la tarjeta de descanso en el simulador.
+# Corre en la rama "iphone" del repositorio público, donde las Mac son gratis.
+name: Fabricar IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [iphone]
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: iphone
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - name: Preparar la página
+        run: |
+          cp -R ../app www && cp nativo/pantalla.js www/
+          perl -pi -e 's#</body>#<script src="pantalla.js"></script>\n</body>#' www/index.html
+          grep -q pantalla.js www/index.html
+      - run: npx cap add ios
+      - name: Icono, permisos y tarjeta
+        run: |
+          cp icono-1024.png ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+          P=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c 'Add :UIUserInterfaceStyle string Dark' "$P"
+          /usr/libexec/PlistBuddy -c 'Add :NSSupportsLiveActivities bool true' "$P"
+          plutil -replace UISupportedInterfaceOrientations -json '["UIInterfaceOrientationPortrait"]' "$P"
+          S=ios/App/App/Base.lproj/Main.storyboard
+          cat "$S"
+          perl -pi -e 's/customClass="CAPBridgeViewController" customModule="Capacitor"/customClass="PantallaVC" customModule="App" customModuleProvider="target"/' "$S"
+          grep -q PantallaVC "$S"
+          gem list -i xcodeproj || gem install xcodeproj --no-document
+          ruby nativo/proyecto.rb
+          xcodebuild -version
+      - name: Compilar sin firma
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme Fierro -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath salida \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > compilar.log 2>&1 \
+            || { grep -E "error:|BUILD" compilar.log | sort -u | head -40; tail -20 compilar.log; exit 1; }
+      - name: Empacar
+        run: |
+          mkdir Payload
+          cp -R salida/Build/Products/Release-iphoneos/App.app Payload/
+          test -d Payload/App.app/PlugIns/Tarjeta.appex
+          zip -qry Fierro.ipa Payload
+          unzip -l Fierro.ipa | tail -40
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Fierro-ipa
+          path: iphone/Fierro.ipa
+          retention-days: 14
+          if-no-files-found: error
+      - name: Probar en el simulador
+        run: |
+          cp nativo/prueba.js ios/App/App/public/
+          perl -pi -e 's#</body>#<script src="prueba.js"></script>\n</body>#' ios/App/App/public/index.html
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([x['udid'] for k,l in json.load(sys.stdin)['devices'].items() if 'iOS' in k for x in l if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b | tail -1
+          R=0
+          xcodebuild -project ios/App/App.xcodeproj -scheme Prueba -destination "id=$ID" -derivedDataPath salida-sim \
+            -resultBundlePath prueba.xcresult test > prueba.log 2>&1 || R=1
+          grep -E "error:|Test Case|TEST|Fierro tarjeta" prueba.log | cut -c1-600 | head -30
+          mkdir -p fotos; xcrun xcresulttool export attachments --path prueba.xcresult --output-path fotos || true
+          exit $R
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fotos-prueba
+          path: |
+            iphone/fotos
+            iphone/prueba.log
+          retention-days: 3
+          if-no-files-found: warn

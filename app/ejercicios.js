@@ -1,0 +1,27 @@
+// Catálogo. t: peso (kg y reps) · corporal (reps, kg extra opcional) · cardio (km y min)
+const CATALOGO = [
+['79D0BB3A','Press de Banca (Barra)','Pecho'],['50DFDFAB','Press de Banca Inclinado (Barra)','Pecho'],['3601968B','Press de Banca (Mancuerna)','Pecho'],
+['p-inc-m','Press de Banca Inclinado (Mancuerna)','Pecho'],['78683336','Aperturas (Máquina)','Pecho'],['p-cruce','Cruce de Poleas (Cable)','Pecho'],['p-maq','Press de Pecho (Máquina)','Pecho'],['p-lag','Lagartijas','Pecho','corporal'],
+['08A2974E','Remo en T','Espalda'],['6A6C31A5','Jalón al Pecho (Cable)','Espalda'],['F1E57334','Remo (Mancuerna)','Espalda'],['4F5866F8','Extensión de Espalda (Hiperextensión)','Espalda','corporal'],
+['e-remob','Remo con Barra','Espalda'],['e-remop','Remo Sentado (Cable)','Espalda'],['e-dom','Dominadas','Espalda','corporal'],['e-pm','Peso Muerto (Barra)','Espalda'],['e-pull','Pullover (Cable)','Espalda'],
+['9930DF71','Press de Hombros Sentado (Mancuerna)','Hombro'],['422B08F1','Elevación Lateral (Mancuerna)','Hombro'],['BE640BA0','Tirón a la Cara','Hombro'],['h-mil','Press Militar (Barra)','Hombro'],['h-maq','Press de Hombros (Máquina)','Hombro'],['h-paj','Pájaros (Mancuerna)','Hombro'],
+['A5AC6449','Curl de Bíceps (Barra)','Brazo'],['8BAB2735','Curl de Bíceps Inclinado (Mancuerna)','Brazo'],['234897AB','Curl con Cuerda (Cable)','Brazo'],['b-mart','Curl Martillo (Mancuerna)','Brazo'],['b-pred','Curl Predicador','Brazo'],
+['93A552C6','Jalón de Tríceps en Polea','Brazo'],['B5EFBF9C','Extensión de tríceps por encima de la cabeza (cable)','Brazo'],['28BB4A95','Fondos de Tríceps','Brazo','corporal'],['b-fran','Press Francés','Brazo'],
+['8BEBFED6','Aducción de Cadera (Máquina)','Pierna'],['11A123F3','Curl de Pierna Sentado','Pierna'],['30E293E3','Sentadilla Péndulo (Máquina)','Pierna'],['75A4F6C4','Extensión de Pierna (Máquina)','Pierna'],['E05C2C38','Elevación de Pantorrilla de Pie (Máquina)','Pierna'],
+['l-sent','Sentadilla (Barra)','Pierna'],['l-prensa','Prensa de Pierna','Pierna'],['l-hack','Sentadilla Hack (Máquina)','Pierna'],['l-desp','Desplantes (Mancuerna)','Pierna'],['062AB91A','Elevación de Pantorrilla Sentado','Pierna'],['B8127AD1','Curl de Pierna Acostado (Máquina)','Pierna'],
+['2B4B7310','Peso Muerto Rumano (Barra)','Glúteo'],['D57C2EC7','Empuje de Caderas (Barra)','Glúteo'],['B5D3A742','Sentadilla Búlgara (Mancuerna)','Glúteo'],['F4B4C6EE','Abducción de Cadera (Máquina)','Glúteo'],['g-pat','Patada de Glúteo (Cable)','Glúteo'],
+['a-crunch','Abdominales','Abdomen','corporal'],['a-pier','Elevación de Piernas','Abdomen','corporal'],['a-polea','Crunch (Cable)','Abdomen'],
+['243710DE','Cinta','Cardio','cardio'],['c-bici','Bicicleta','Cardio','cardio'],['c-elip','Elíptica','Cardio','cardio'],['c-remo','Remo (máquina)','Cardio','cardio'],
+].map(([id, n, g, t]) => ({ id, n, g, t: t || 'peso' }));
+const GRUPOS = ['Pecho', 'Espalda', 'Hombro', 'Brazo', 'Pierna', 'Glúteo', 'Abdomen', 'Cardio'];
+
+// Músculos de cada ejercicio: el primero es el principal.
+const MUSCULOS = { 'Tren superior': ['Abdominales', 'Antebrazos', 'Bíceps', 'Cuello', 'Dorsales', 'Espalda Baja', 'Espalda Superior', 'Hombros', 'Pecho', 'Trapecio', 'Tríceps'], 'Tren inferior': ['Abductores', 'Aductores', 'Cuádriceps', 'Glúteos', 'Isquiotibiales', 'Pantorrillas'], Otros: ['Cardio', 'Cuerpo Entero', 'Otro'] };
+const EQUIPO = ['Ninguno', 'Banda de Resistencia', 'Banda de Suspensión', 'Barra', 'Disco', 'Mancuerna', 'Máquina', 'Pesa Rusa', 'Otro'];
+const RM = [[/apertura|cruce/, 'Pecho,Hombros'], [/press de (banca|pecho)|lagartija/, 'Pecho,Tríceps,Hombros'], [/remo en t|remo con|remo sentado|remo \(manc/, 'Espalda Superior,Dorsales,Bíceps'], [/jalón al|dominada|pullover/, 'Dorsales,Bíceps,Espalda Superior'], [/extensión de espalda/, 'Espalda Baja,Glúteos,Isquiotibiales'],
+  [/rumano/, 'Isquiotibiales,Glúteos,Espalda Baja'], [/peso muerto/, 'Glúteos,Isquiotibiales,Espalda Baja,Trapecio'], [/press de hombro|militar/, 'Hombros,Tríceps'], [/lateral/, 'Hombros'], [/pájaro|cara/, 'Hombros,Espalda Superior,Trapecio'], [/tríceps|francés/, 'Tríceps'], [/aducción/, 'Aductores'], [/abducción/, 'Abductores,Glúteos'],
+  [/curl de pierna/, 'Isquiotibiales'], [/curl/, 'Bíceps,Antebrazos'], [/extensión de pierna/, 'Cuádriceps'], [/sentadilla|prensa|desplante/, 'Cuádriceps,Glúteos,Isquiotibiales'], [/pantorrilla/, 'Pantorrillas'], [/empuje|patada/, 'Glúteos,Isquiotibiales']];
+const MG = { Pecho: 'Pecho', Espalda: 'Dorsales', Hombro: 'Hombros', Brazo: 'Bíceps', Pierna: 'Cuádriceps', 'Glúteo': 'Glúteos', Abdomen: 'Abdominales', Cardio: 'Cardio' };
+const GRUPO_DE = { Pecho: 'Pecho', Dorsales: 'Espalda', 'Espalda Superior': 'Espalda', 'Espalda Baja': 'Espalda', Trapecio: 'Espalda', Hombros: 'Hombro', 'Bíceps': 'Brazo', 'Tríceps': 'Brazo', Antebrazos: 'Brazo', 'Cuádriceps': 'Pierna', Isquiotibiales: 'Pierna', Pantorrillas: 'Pierna', Aductores: 'Pierna', Abductores: 'Glúteo', 'Glúteos': 'Glúteo', Abdominales: 'Abdomen', Cardio: 'Cardio' };
+const musculos = x => x.m ? [x.m] : x.t === 'cardio' ? ['Cardio'] : (RM.find(([r]) => r.test(x.n.toLowerCase()))?.[1].split(',') || [MG[x.g] || 'Otro']);
+const equipo = x => { const n = x.n.toLowerCase(); return /mancuerna/.test(n) ? 'Mancuerna' : /máquina|cable|polea|cuerda|cara|prensa|curl de pierna|pantorrilla/.test(n) || x.t === 'cardio' ? 'Máquina' : /barra|remo en t|militar|francés|predicador/.test(n) ? 'Barra' : x.t === 'corporal' ? 'Ninguno' : 'Otro'; };

@@ -1,0 +1,7 @@
+{
+  "appId": "app.fierro.personal",
+  "appName": "Fierro",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "ios": { "contentInset": "never" }
+}
