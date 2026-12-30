@@ -271,3 +271,9 @@ body[data-v=ejercicios] .bus{padding-top:8px;top:calc(var(--st) + 44px)}body[dat
 .an+.nomr{margin-top:12px;line-height:26px}.par0{margin-top:6px}.ani{display:flex;gap:10px;margin:14px 0 4px}.ani>*{flex:1;min-height:44px;height:44px;border-radius:10px;padding:0 8px;display:grid;place-items:center;text-align:center;font-weight:500;text-decoration:none}.ani .p{color:#fff}
 .gui{margin-bottom:32px}.gut{margin:22px 0 0;font-size:16px}.gui .pas{margin:10px 0 0}.gui .pas li{margin-bottom:10px;line-height:22px}.pas.pun li::before{content:"•";left:6px}.gui>.fe{margin-top:16px}
 @media(prefers-reduced-motion:reduce){.an i{animation:none!important}}
+
+/* Tu semana, en Inicio: mismos círculos azules que el calendario */
+.tira{margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--c2)}.tira:last-child{margin:0;padding:0;border:0}.tira p{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 12px}.tira p b{font-weight:600}.tira em{font-style:normal;font-size:14px;color:var(--s)}
+.tira>div{display:grid;grid-template-columns:repeat(7,1fr);margin:0 -6px}.tira>div>*{display:grid;justify-items:center;align-content:start;gap:6px;min-height:60px;padding:0;background:none!important;border-radius:0;color:var(--s);font-weight:400}.tira i{font-style:normal;font-size:12px;line-height:16px}
+.tira>div b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:400;font-size:15px}.tira .va b{background:var(--c2);color:var(--t)}.tira .si b{background:var(--a);color:#fff}.tira .no b{opacity:.7}
+.tira .hoy i{color:var(--az);font-weight:600}.tira .hoy.va b{box-shadow:inset 0 0 0 2px var(--a)}.tira .hoy.no b{opacity:1;color:var(--t)}

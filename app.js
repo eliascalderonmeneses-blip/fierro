@@ -53,6 +53,22 @@ const mmss = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 360
 const fecha = t => new Date(t).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
 const corta = t => new Date(t).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 const diaSem = t => (new Date(t).getDay() + 6) % 7;
+// Semana de Inicio, de lunes a domingo. Cada entreno marca un solo día: el de su rutina o, si no tiene o ya está marcado, el día en que se hizo.
+const rutDia = i => db.rutinas.find(r => r.nombre.toLowerCase().startsWith(DIAS[i]));
+function semanaIni() {
+  const a = lunes(), f = new Date(a), rut = DIAS.map((_, i) => rutDia(i)), hizo = Array(7).fill(null); f.setDate(f.getDate() + 7);
+  const l = db.entrenos.filter(w => w.ini >= a && w.ini < +f).sort((x, y) => x.ini - y.ini), resto = [];
+  for (const w of l) { const i = w.rutinaId ? rut.findIndex(r => r?.id === w.rutinaId) : -1; if (i >= 0 && !hizo[i]) hizo[i] = w; else resto.push(w); }
+  for (const w of resto) hizo[diaSem(w.ini)] ||= w;
+  return { rut, hizo };
+}
+function tiraSem({ rut, hizo }) {
+  const hoy = diaSem(Date.now()), n = rut.filter(Boolean).length, k = rut.filter((r, i) => r && hizo[i]).length;
+  const num = i => { const d = new Date(lunes()); d.setDate(d.getDate() + i); return d.getDate(); };
+  const dias = DIAS.map((d, i) => { const w = hizo[i], r = rut[i], q = w ? 'completado' : r ? 'pendiente' : 'descanso', tx = `${d[0].toUpperCase() + d.slice(1)}${i === hoy ? ', hoy' : ''}: ${q}`, den = `<i>${d[0].toUpperCase() + d.slice(1, 3)}</i><b>${w ? ico('ok', 18) : num(i)}</b>`, c = `${w ? 'si' : r ? 'va' : 'no'}${i === hoy ? ' hoy' : ''}`;
+    return w ? `<button class="${c}" data-a="verEntreno" data-id="${esc(w.id)}" aria-label="${tx}">${den}</button>` : r ? `<button class="${c}" data-a="verRutina" data-id="${esc(r.id)}" aria-label="${tx}">${den}</button>` : `<span class="${c}" role="img" aria-label="${tx}">${den}</span>`; }).join('');
+  return `<div class="tira"><p><b>Tu semana</b>${n ? `<em>${k === n ? '¡Semana completa!' : `${k} de ${n} rutinas`}</em>` : ''}</p><div>${dias}</div></div>`;
+}
 function lunes(t = Date.now()) { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - diaSem(t)); return d.getTime(); }
 const historial = () => [...db.entrenos].sort((a, b) => b.ini - a.ini);
 const volumen = w => w.ejs.reduce((s, e) => s + (!conPeso(ej(e.ej).t) ? 0 : e.series.reduce((q, x) => q + (x.ok && x.tipo !== 'C' ? (x.kg || 0) * (x.reps || 0) : 0), 0)), 0);
@@ -340,10 +356,10 @@ const VISTAS = {
       <button class="p w" data-a="importar">Cargar mi copia</button>
       <p class="s" style="margin:8px 0 24px">Elige el archivo <b>copia-hevy.json</b> para traer tus rutinas y tu historial.</p>
       <button class="w" data-a="nuevaRutina">Empezar de cero</button>`;
-    const hoy = diaSem(Date.now()), toca = db.rutinas.find(r => r.nombre.toLowerCase().startsWith(DIAS[hoy]));
-    const ya = toca && db.entrenos.some(w => w.rutinaId === toca.id && new Date(w.ini).toDateString() === new Date().toDateString()), h = historial();
-    const c = db.activo ? '' : (toca && !ya ? `<div class="ruti"><p class="fe">Hoy toca</p><h3>${esc(toca.nombre)}</h3><p class="dos">${esc(resumenRut(toca))}</p><button class="p w" data-a="empezar" data-id="${esc(toca.id)}">Empezar Rutina</button></div>`
-      : `<div class="ruti"><h3>${ya ? 'Ya entrenaste hoy' : 'Hoy no hay rutina'}</h3><p class="fe">${ya ? 'Buen trabajo. Descansa.' : 'Descansa o elige una de tus rutinas.'}</p></div>`);
+    const hoy = diaSem(Date.now()), toca = rutDia(hoy), sem = semanaIni(), tira = tiraSem(sem);
+    const ya = toca && sem.hizo[hoy]?.rutinaId === toca.id, antes = ya && diaSem(sem.hizo[hoy].ini) !== hoy, h = historial();
+    const c = db.activo ? `<div class="ruti">${tira}</div>` : (toca && !ya ? `<div class="ruti">${tira}<p class="fe">Hoy toca</p><h3>${esc(toca.nombre)}</h3><p class="dos">${esc(resumenRut(toca))}</p><button class="p w" data-a="empezar" data-id="${esc(toca.id)}">Empezar Rutina</button></div>`
+      : `<div class="ruti">${tira}<h3>${antes ? 'Ya hiciste la rutina de hoy' : ya ? 'Ya entrenaste hoy' : 'Hoy no hay rutina'}</h3><p class="fe">${antes ? `La completaste el ${DIAS[diaSem(sem.hizo[hoy].ini)]}.` : ya ? 'Buen trabajo. Descansa.' : 'Descansa o elige una de tus rutinas.'}</p></div>`);
     return `${arriba('Inicio')}${c}${h.length ? `<h2>Entrenamientos</h2>${posts(h.slice(0, 20), hace)}` : ''}`;
   },
 
@@ -536,7 +552,7 @@ const INFO = {
   rutina: ['Ayuda de Rutina', ['Si el nombre empieza con el día, como «Lunes: Pecho», la app te la propone ese día.', 'Mantén presionada una rutina para cambiarla de lugar.', 'Con el botón de carpeta puedes agruparlas.']],
   dudas: ['Preguntas frecuentes', ['¿Necesito internet? Solo para ver los videos.', '¿Qué pasa si borro la app? Se borran tus datos. Guarda una copia en Exportar e importar datos.']],
   cuerpo: ['Gráfico corporal', ['En azul, los músculos que trabajaste en los últimos siete días. Entre más fuerte el azul, más series.']],
-  acerca: ['Acerca de Fierro', ['Fierro 0.6.1, hecha para uso personal.', 'Letra Figtree, con licencia SIL Open Font.', 'Maniquí: Open Exercise Illustrations, de dominio público.', '<a class="az" href="https://repdb.co" target="_blank" rel="noopener">Exercise data by RepDB (repdb.co)</a>']],
+  acerca: ['Acerca de Fierro', ['Fierro 0.6.2, hecha para uso personal.', 'Letra Figtree, con licencia SIL Open Font.', 'Maniquí: Open Exercise Illustrations, de dominio público.', '<a class="az" href="https://repdb.co" target="_blank" rel="noopener">Exercise data by RepDB (repdb.co)</a>']],
 };
 const A = {
   pesoEj(d) { hojaPeso(d.id); },
